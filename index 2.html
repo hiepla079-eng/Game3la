@@ -1,0 +1,886 @@
+
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game 3 Lá</title>
+  <style>
+    :root {
+      --bg: #050a18; --card: rgba(10, 20, 46, .84); --line: rgba(96, 165, 250, .55);
+      --gold: #fde047; --cyan: #22d3ee; --text: #eef6ff; --muted: #b3c7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px; font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text); min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 6%, rgba(239, 68, 68, .38), transparent 36%),
+        radial-gradient(circle at 92% 10%, rgba(251, 191, 36, .35), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(34, 211, 238, .28), transparent 52%),
+        linear-gradient(180deg, #071430 0%, #050a18 55%, #090e22 100%);
+      overflow-x: hidden;
+    }
+
+    .decor-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .coin, .lixi, .spark {
+      position: absolute; user-select: none;
+      filter: drop-shadow(0 0 14px rgba(253, 224, 71, .75)) drop-shadow(0 10px 18px rgba(0, 0, 0, .55));
+      animation: floatFest 6.5s ease-in-out infinite;
+    }
+    .coin {
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fef9c3 0%, #facc15 45%, #ca8a04 88%, #854d0e 100%);
+      border: 3px solid #fef08a; display: grid; place-items: center;
+      box-shadow: inset 0 0 12px rgba(255,255,255,.75), 0 0 24px rgba(250, 204, 21, .7);
+    }
+    .coin::after {
+      content: ""; width: 34%; height: 34%; border-radius: 6px;
+      border: 3px solid #854d0e; background: rgba(120, 53, 15, .22);
+    }
+    .lixi {
+      border-radius: 14px;
+      background: linear-gradient(155deg, #ff3b3b 0%, #dc2626 55%, #7f1d1d 100%);
+      border: 2.5px solid #fde047;
+      box-shadow: inset 0 0 14px rgba(254, 240, 138, .45), 0 0 26px rgba(239, 68, 68, .65);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lixi::before {
+      content: "福"; font-weight: 900; color: #fde047;
+      text-shadow: 0 2px 8px rgba(0,0,0,.6); font-size: 30px;
+    }
+    .lixi::after {
+      content: ""; position: absolute; top: 14px; width: 24px; height: 24px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef9c3, #eab308); border: 2px solid #fef08a;
+    }
+    .spark { color: #fef08a; font-weight: 900; text-shadow: 0 0 16px #fde047, 0 0 32px #38bdf8; }
+    @keyframes floatFest {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-10px) rotate(calc(var(--rot, 0deg) + 6deg)); }
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    .box {
+      position: relative; background: var(--card); border: 2px solid #fde047;
+      box-shadow:
+        0 0 0 2px rgba(34, 211, 238, .55),
+        0 0 28px rgba(34, 211, 238, .42),
+        0 0 42px rgba(250, 204, 21, .28),
+        inset 0 0 24px rgba(59, 130, 246, .24);
+      border-radius: 20px; padding: 16px; margin-bottom: 14px; backdrop-filter: blur(8px);
+    }
+    .box::after {
+      content: ""; position: absolute; inset: -2px; border-radius: 22px; pointer-events: none;
+      background: linear-gradient(120deg, rgba(34,211,238,.65), transparent 35%, rgba(253,224,71,.75), transparent 70%, rgba(34,211,238,.65));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; padding: 2px;
+    }
+
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+    .grow { flex: 1; min-width: 150px; }
+
+    input, button {
+      border-radius: 12px; border: 1.5px solid rgba(103, 232, 249, .65); padding: 12px 14px;
+      font-size: 14px; background: rgba(7, 15, 36, .92); color: var(--text);
+      box-shadow: inset 0 0 10px rgba(37, 99, 235, .25);
+    }
+    input:focus { outline: none; border-color: #fde047; box-shadow: 0 0 16px rgba(253, 224, 71, .65); }
+
+    button {
+      position: relative; overflow: hidden; cursor: pointer; font-weight: 800;
+      transition: transform .14s cubic-bezier(.22,1,.36,1), box-shadow .18s, filter .18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button::before {
+      content: ""; position: absolute; inset: 0; left: -120%;
+      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.38) 50%, transparent 80%);
+      transition: left .45s ease; pointer-events: none;
+    }
+    button:hover::before { left: 120%; }
+    button:hover { filter: brightness(1.08); }
+    button:active, button.pressed {
+      transform: scale(.93) translateY(1px);
+      box-shadow: 0 0 28px rgba(253, 224, 71, .95), inset 0 0 16px rgba(255,255,255,.35) !important;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:disabled::before { display: none; }
+
+    .ripple-dot {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(253,224,71,.55) 45%, transparent 72%);
+      animation: rippleAnim .52s ease-out forwards;
+    }
+    @keyframes rippleAnim {
+      to { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+    }
+
+    button.primary { background: linear-gradient(180deg, #38bdf8, #1d4ed8); border-color: #bae6fd; box-shadow: 0 0 22px rgba(56, 189, 248, .65); }
+    button.ok { background: linear-gradient(180deg, #2dd4bf, #15803d); border-color: #bbf7d0; box-shadow: 0 0 20px rgba(45, 212, 191, .55); }
+    button.warn { background: linear-gradient(180deg, #fbbf24, #b45309); border-color: #fef08a; box-shadow: 0 0 18px rgba(251, 191, 36, .5); }
+    button.ghost { background: rgba(12, 23, 54, .82); border-color: rgba(34, 211, 238, .85); box-shadow: 0 0 14px rgba(34, 211, 238, .35); }
+    button.stakeBtn.active { border-color: #fde047; box-shadow: 0 0 20px rgba(253, 224, 71, .85); color: #fef08a; }
+    button.pick { border-color: rgba(192, 132, 252, .75); box-shadow: 0 0 12px rgba(168, 85, 247, .35); }
+    button.pick.active { background: linear-gradient(180deg, #a855f7, #6d28d9); border-color: #fae8ff; box-shadow: 0 0 22px rgba(192, 132, 252, .85); }
+
+    .money {
+      font-size: 30px; font-weight: 900; letter-spacing: .5px;
+      background: linear-gradient(90deg, #4ade80, #fef08a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(74, 222, 128, .45));
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .msg { margin-top: 10px; font-size: 13px; color: #fef08a; font-weight: 700; }
+    .err { color: #fca5a5; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .auth-tabs button.active { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: #bae6fd; box-shadow: 0 0 22px rgba(59, 130, 246, .78); }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tabs button[data-tab="bai3CayTab"].active { border-color: #67e8f9; box-shadow: 0 0 20px rgba(34, 211, 238, .85); background: linear-gradient(180deg, #06b6d4, #0369a1); }
+    .tabs button[data-tab="depositTab"].active { border-color: #e879f9; box-shadow: 0 0 20px rgba(192, 132, 252, .82); background: linear-gradient(180deg, #9333ea, #581c87); }
+    .tabs button[data-tab="withdrawTab"].active { border-color: #fca5a5; box-shadow: 0 0 20px rgba(248, 113, 113, .82); background: linear-gradient(180deg, #dc2626, #7f1d1d); }
+    .tabs button[data-tab="historyTab"].active, .tabs button[data-tab="communityTab"].active { border-color: #fef08a; box-shadow: 0 0 20px rgba(253, 224, 71, .78); background: linear-gradient(180deg, #2563eb, #1e3a8a); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid rgba(148, 163, 184, .22); text-align: left; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); }
+    .b-pending { color: #fbbf24; border-color: #92400e; background: #451a03; }
+    .b-ok { color: #4ade80; border-color: #166534; background: #052e16; }
+    .b-bad { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+
+    .cards3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; max-width: 390px; }
+    .card3 {
+      height: 92px; border-radius: 14px; background: #f8fafc; color: #0f172a;
+      display: grid; place-items: center; font-weight: 900; font-size: 24px;
+      border: 2.5px solid #fde047; box-shadow: 0 0 18px rgba(253, 224, 71, .45), 0 8px 20px rgba(0,0,0,.35);
+    }
+    .card3.red { color: #dc2626; }
+    .card3.back {
+      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 8px, #0f172a 8px, #0f172a 16px);
+      color: transparent; border-color: #38bdf8; box-shadow: 0 0 20px rgba(56, 189, 248, .65);
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, .84);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .superwin-card {
+      position: relative; width: 100%; max-width: 420px; text-align: center;
+      background: radial-gradient(circle at 50% 25%, #fef08a 0%, #f59e0b 35%, #991b1b 100%);
+      border: 3px solid #fde047; border-radius: 22px; padding: 26px 18px 20px;
+      box-shadow: 0 0 60px rgba(251, 191, 36, .95); animation: swPop .35s ease-out;
+    }
+    @keyframes swPop {
+      0% { transform: scale(.55); opacity: 0; }
+      75% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .sw-title {
+      font-size: 46px; font-weight: 900; line-height: .96; letter-spacing: 1px;
+      color: #dc2626; -webkit-text-stroke: 2px #fde047;
+      text-shadow: 0 6px 0 #450a0a, 0 0 24px rgba(255, 255, 255, .85);
+    }
+    .sw-sub { margin-top: 8px; font-weight: 800; color: #fffbeb; font-size: 15px; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+    .sw-amount {
+      margin-top: 12px; background: #0b2d18; border: 2px solid #fde047; border-radius: 12px;
+      padding: 10px 14px; font-size: 32px; font-weight: 900; color: #fde047; text-shadow: 0 3px 0 #052e16;
+    }
+
+    .qr-card {
+      position: relative; width: 100%; max-width: 380px; background: #ffffff; color: #0f172a;
+      border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 20px 50px rgba(0,0,0,.55);
+    }
+    .qr-close {
+      position: absolute; top: 10px; left: 10px; width: 34px; height: 34px; padding: 0;
+      border-radius: 999px; background: #ef4444; border: none; color: #fff; font-size: 20px; line-height: 1;
+      display: grid; place-items: center;
+    }
+    .qr-head { text-align: center; padding-top: 4px; }
+    .qr-bank { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 16px; margin-top: 10px; padding: 0 4px; }
+    .qr-bank .vietqr { color: #dc2626; }
+    .qr-bank .mb { color: #1d4ed8; }
+    .qr-box { margin: 10px auto; width: 228px; height: 228px; border: 1px solid #cbd5e1; border-radius: 12px; display: grid; place-items: center; background: #fff; }
+    .qr-meta { font-size: 13px; color: #334155; background: #f1f5f9; border-radius: 10px; padding: 10px; }
+    .qr-meta b { color: #0f172a; }
+    #approveTab, #adminApproveBox, .admin-approve-box, [data-admin-approve] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="decor-layer" aria-hidden="true">
+    <div class="coin" style="width:94px;height:94px;top:2%;left:-22px;--rot:-18deg;"></div>
+    <div class="lixi" style="width:86px;height:112px;top:5%;right:-18px;--rot:18deg;"></div>
+    <div class="coin" style="width:68px;height:68px;top:44%;right:-16px;--rot:26deg;animation-delay:1.1s;"></div>
+    <div class="coin" style="width:84px;height:84px;top:63%;left:-24px;--rot:-24deg;animation-delay:2.2s;"></div>
+    <div class="lixi" style="width:92px;height:118px;bottom:4%;left:4%;--rot:-16deg;animation-delay:1.6s;"></div>
+    <div class="lixi" style="width:98px;height:124px;bottom:2%;right:2%;--rot:20deg;animation-delay:.7s;"></div>
+    <div class="spark" style="top:19%;left:18%;font-size:34px;">✦</div>
+    <div class="spark" style="top:54%;left:78%;font-size:30px;animation-delay:1.4s;">✦</div>
+    <div class="spark" style="bottom:20%;left:46%;font-size:28px;animation-delay:2.6s;">✦</div>
+  </div>
+
+  <div class="wrap">
+    <div id="loginBox" class="box" style="max-width: 440px; margin: 36px auto;">
+      <div class="auth-tabs">
+        <button id="showLoginTab" type="button" class="active">Đăng nhập</button>
+        <button id="showRegisterTab" type="button" class="ghost">Đăng ký</button>
+      </div>
+
+      <div id="authLoginForm" class="col">
+        <input id="userInput" type="text" placeholder="Tên tài khoản" />
+        <input id="passInput" type="password" placeholder="Mật khẩu" />
+        <button id="loginBtn" type="button" class="primary">Đăng nhập</button>
+      </div>
+
+      <div id="authRegisterForm" class="col hidden">
+        <input id="regUserInput" type="text" placeholder="Tên tài khoản" />
+        <input id="regPassInput" type="password" placeholder="Mật khẩu" />
+        <button id="registerBtn" type="button" class="ok">Đăng ký</button>
+      </div>
+
+      <div id="loginMsg" class="msg err"></div>
+    </div>
+
+    <div id="gameBox" class="hidden">
+      <div class="box">
+        <div class="top">
+          <div>
+            <div id="whoText" class="muted">-</div>
+            <div id="balText" class="money">0đ</div>
+          </div>
+          <button id="logoutBtn" type="button" class="ghost">Đăng xuất</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="row">
+          <button type="button" class="ghost stakeBtn active" data-stake="5000">5k</button>
+          <button type="button" class="ghost stakeBtn" data-stake="10000">10k</button>
+          <button type="button" class="ghost stakeBtn" data-stake="50000">50k</button>
+          <input id="stakeInput" type="number" min="1000" step="1000" value="5000" class="grow" />
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="active" data-tab="bai3CayTab">Game 3 Lá</button>
+        <button type="button" class="ghost" data-tab="depositTab">Nạp tiền</button>
+        <button type="button" class="ghost" data-tab="withdrawTab">Rút tiền</button>
+        <button type="button" class="ghost" data-tab="historyTab">Đơn của tôi</button>
+        <button type="button" class="ghost" data-tab="communityTab">Lịch sử cộng đồng</button>
+      </div>
+
+      <div id="bai3CayTab" class="box">
+        <div class="row">
+          <button type="button" class="ghost pick active" data-pick="CHAN">Chẵn 1.85x</button>
+          <button type="button" class="ghost pick" data-pick="LE">Lẻ 1.85x</button>
+          <button type="button" class="ghost pick" data-pick="TAI">Tài 1.85x</button>
+          <button type="button" class="ghost pick" data-pick="XIU">Xỉu 1.85x</button>
+        </div>
+        <div id="c3Cards" class="cards3">
+          <div class="card3 back">?</div>
+          <div class="card3 back">?</div>
+          <div class="card3 back">?</div>
+        </div>
+        <div class="row">
+          <button id="c3DealBtn" type="button" class="primary grow">Chia bài</button>
+          <button id="c3FlipBtn" type="button" class="ok grow" disabled>Mở lá thứ 3</button>
+        </div>
+        <div id="c3Msg" class="msg"></div>
+      </div>
+
+      <div id="depositTab" class="box hidden">
+        <div id="linkBankBox">
+          <div class="row">
+            <input id="bankInput" type="text" class="grow" placeholder="STK" />
+            <button id="linkBankBtn" type="button" class="primary">Liên kết STK</button>
+          </div>
+        </div>
+        <div id="depositFormBox" class="hidden">
+          <div id="linkedBankText" class="muted" style="margin-bottom: 8px;">-</div>
+          <div class="row">
+            <input id="depAmount" type="number" min="20000" step="1000" class="grow" placeholder="20000" />
+            <button id="depBtn" type="button" class="ok">Nạp tiền</button>
+          </div>
+        </div>
+        <div id="depMsg" class="msg"></div>
+      </div>
+
+      <div id="withdrawTab" class="box hidden">
+        <div class="row">
+          <input id="wdAmount" type="number" min="100000" step="1000" class="grow" placeholder="100000" />
+          <button id="wdBtn" type="button" class="warn">Rút tiền</button>
+        </div>
+        <div id="wdMsg" class="msg"></div>
+      </div>
+
+      <div id="historyTab" class="box hidden">
+        <table><thead><tr><th>Mã</th><th>Số tiền</th><th>Trạng thái</th></tr></thead><tbody id="myDeposits"></tbody></table>
+        <table style="margin-top: 12px;"><thead><tr><th>Mã</th><th>Số tiền</th><th>Trạng thái</th></tr></thead><tbody id="myWithdraws"></tbody></table>
+      </div>
+
+      <div id="communityTab" class="box hidden">
+        <table>
+          <thead><tr><th>Người chơi</th><th>Kèo</th><th>Tiền thắng</th><th>Thời gian</th></tr></thead>
+          <tbody id="communityBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="superWinModal" class="modal-bg hidden">
+    <div class="superwin-card">
+      <div class="sw-title">SUPER<br/>WIN</div>
+      <div id="swLabel" class="sw-sub">SÁP 20x</div>
+      <div id="swAmount" class="sw-amount">+0đ</div>
+      <button id="swCloseBtn" type="button" class="ok" style="margin-top: 14px; width: 100%;">Nhận thưởng</button>
+    </div>
+  </div>
+
+  <div id="qrModal" class="modal-bg hidden">
+    <div class="qr-card">
+      <button id="qrCloseBtn" type="button" class="qr-close" aria-label="Đóng">×</button>
+      <div class="qr-head">
+        <div style="font-weight:800;font-size:15px;">LY VIET HUNG</div>
+        <div style="font-weight:700;font-size:13px;color:#334155;">0326671013</div>
+      </div>
+      <div class="qr-bank"><span class="vietqr">VIETQR</span><span class="mb">MB</span></div>
+      <div class="qr-box"><canvas id="qrCanvas" width="216" height="216"></canvas></div>
+      <div class="qr-meta" id="qrMeta"></div>
+    </div>
+  </div>
+
+  <script>
+    const CLOUD_URL = 'https://ketsat-sync-4d740-default-rtdb.asia-southeast1.firebasedatabase.app/ks_nh_v6.json';
+    const DB_KEY = 'ks_nh_v6_db';
+    const USER_KEY = 'ks_nh_v6_user';
+    const DEV_KEY = 'ks_nh_v6_device_id';
+    const SIGNUP_BONUS = 30000;
+    const MIN_DEPOSIT = 20000;
+    const MIN_WITHDRAW = 100000;
+    const RECEIVER_BANK = 'MB';
+    const RECEIVER_STK = '0326671013';
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('ks_nh_v6_channel') : null;
+
+    window.approveDeposit = () => false;
+    window.rejectDeposit = () => false;
+    window.reviewOrder = () => false;
+
+    let currentUser = '';
+    let selectedPick = 'CHAN';
+    let isSaving = false;
+    let saveCooldownUntil = 0;
+    let c3Run = null;
+    let swTimer = null;
+
+    let db = { users: {}, deposits: [], withdraws: [], communityWins: [], claimedPromoIps: [], claimedPromoDevices: [], adminIps: [] };
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+    const fmtTime = (ts) => {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (Number.isNaN(d.getTime())) return '-';
+      const pad = (x) => String(x).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+    };
+
+    function getDeviceId() {
+      try {
+        let id = localStorage.getItem(DEV_KEY);
+        if (!id) {
+          id = 'DEV_' + Math.random().toString(36).slice(2, 10).toUpperCase() + '_' + Date.now().toString(36).toUpperCase();
+          localStorage.setItem(DEV_KEY, id);
+        }
+        return id;
+      } catch {
+        return 'DEV_FALLBACK';
+      }
+    }
+
+    async function getPublicIp() {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2500);
+        const res = await fetch('https://api.ipify.org?format=json', { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) return '';
+        const j = await res.json();
+        return String(j?.ip || '').trim();
+      } catch {
+        return '';
+      }
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 150);
+
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 0.55;
+      const dot = document.createElement('span');
+      dot.className = 'ripple-dot';
+      dot.style.width = dot.style.height = size + 'px';
+      dot.style.left = (e.clientX - rect.left) + 'px';
+      dot.style.top = (e.clientY - rect.top) + 'px';
+      btn.appendChild(dot);
+      setTimeout(() => dot.remove(), 540);
+    });
+
+    async function hashPass(pass) {
+      const txt = String(pass || '');
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    function normalizeDB(raw) {
+      const d = (raw && typeof raw === 'object') ? raw : {};
+      const users = {};
+      if (d.users && typeof d.users === 'object') {
+        for (const [k, v] of Object.entries(d.users)) {
+          const u = (v && typeof v === 'object') ? v : {};
+          const bal = Number(u.balance);
+          users[k] = {
+            ...u,
+            balance: Number.isFinite(bal) ? bal : 0,
+            forceMode: ['normal', 'win', 'lose'].includes(u.forceMode) ? u.forceMode : 'normal',
+            bankAccount: String(u.bankAccount || '').trim(),
+            passHash: String(u.passHash || ''),
+            updatedAt: Number(u.updatedAt || 0)
+          };
+        }
+      }
+      return {
+        users,
+        deposits: Array.isArray(d.deposits) ? d.deposits.slice() : [],
+        withdraws: Array.isArray(d.withdraws) ? d.withdraws.slice() : [],
+        communityWins: Array.isArray(d.communityWins) ? d.communityWins.slice(0, 50) : [],
+        claimedPromoIps: Array.isArray(d.claimedPromoIps) ? d.claimedPromoIps.slice() : [],
+        claimedPromoDevices: Array.isArray(d.claimedPromoDevices) ? d.claimedPromoDevices.slice() : [],
+        adminIps: Array.isArray(d.adminIps) ? d.adminIps.slice() : []
+      };
+    }
+
+    function mergeOrders(remoteList, localList) {
+      const map = new Map();
+      const add = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (!item || !item.id) continue;
+          const prev = map.get(item.id);
+          if (!prev || Number(item.updatedAt || item.createdAt || 0) >= Number(prev.updatedAt || prev.createdAt || 0)) {
+            map.set(item.id, item);
+          }
+        }
+      };
+      add(remoteList); add(localList);
+      return Array.from(map.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0, 200);
+    }
+
+    function mergeDB(remoteRaw, localRaw) {
+      const r = normalizeDB(remoteRaw);
+      const l = normalizeDB(localRaw);
+      const users = { ...r.users };
+      for (const [k, lu] of Object.entries(l.users)) {
+        const ru = users[k];
+        if (!ru) users[k] = lu;
+        else {
+          const lTime = Number(lu.updatedAt || 0);
+          const rTime = Number(ru.updatedAt || 0);
+          const keepLocalBal = lTime > rTime || (lTime === rTime && Number(lu.balance || 0) > Number(ru.balance || 0));
+          users[k] = {
+            ...ru,
+            balance: keepLocalBal ? Number(lu.balance || 0) : Number(ru.balance || 0),
+            bankAccount: ru.bankAccount || lu.bankAccount || '',
+            passHash: ru.passHash || lu.passHash || '',
+            forceMode: ru.forceMode || lu.forceMode || 'normal',
+            updatedAt: Math.max(lTime, rTime)
+          };
+        }
+      }
+      return {
+        users,
+        deposits: mergeOrders(r.deposits, l.deposits),
+        withdraws: mergeOrders(r.withdraws, l.withdraws),
+        communityWins: mergeOrders(r.communityWins, l.communityWins).slice(0, 50),
+        claimedPromoIps: Array.from(new Set([...r.claimedPromoIps, ...l.claimedPromoIps])),
+        claimedPromoDevices: Array.from(new Set([...r.claimedPromoDevices, ...l.claimedPromoDevices])),
+        adminIps: Array.from(new Set([...r.adminIps, ...l.adminIps]))
+      };
+    }
+
+    function statusBadge(st) {
+      const s = String(st || '').trim().toLowerCase();
+      if (!s || s === 'pending' || s === 'chờ duyệt' || s === 'cho duyet') return '<span class="badge b-pending">CHỜ DUYỆT</span>';
+      if (s === 'approved' || s === 'đã duyệt' || s === 'da duyet') return '<span class="badge b-ok">ĐÃ DUYỆT</span>';
+      if (s === 'rejected' || s === 'từ chối' || s === 'tu choi') return '<span class="badge b-bad">TỪ CHỐI</span>';
+      return `<span class="badge">${String(st)}</span>`;
+    }
+
+    async function saveDB(nextData) {
+      db = normalizeDB(nextData);
+      isSaving = true;
+      saveCooldownUntil = Date.now() + 5000;
+      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {}
+      try { bc && bc.postMessage({ type: 'db_updated', at: Date.now() }); } catch {}
+      render();
+      try {
+        await fetch(CLOUD_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db) });
+      } catch {}
+      finally { isSaving = false; }
+    }
+
+    async function pullCloudDB(force = false) {
+      if (!force && (isSaving || Date.now() < saveCooldownUntil || c3Run)) return null;
+      try {
+        const res = await fetch(`${CLOUD_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return db;
+        const raw = await res.json();
+        if (!raw || typeof raw !== 'object') return db;
+        const merged = force ? mergeDB(raw, db) : normalizeDB(raw);
+        if (!force && Date.now() < saveCooldownUntil) return db;
+        db = merged;
+        try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {}
+        render();
+        return db;
+      } catch { return db; }
+    }
+
+    const getStake = () => Math.max(1000, Math.floor(Number(document.getElementById('stakeInput').value || 0)));
+
+    async function adjustBalance(delta, winRecord = null) {
+      const latest = (await pullCloudDB(true)) || db;
+      const next = normalizeDB(latest);
+      const u = next.users[currentUser] || { balance: 0, forceMode: 'normal', bankAccount: '', passHash: '' };
+      const nextBal = Number(u.balance || 0) + Number(delta || 0);
+      if (nextBal < 0) return { ok: false, db: next };
+      next.users[currentUser] = { ...u, balance: nextBal, updatedAt: Date.now() };
+      if (winRecord && winRecord.amount > 0) {
+        next.communityWins.unshift({
+          id: 'W_' + Date.now().toString(36).toUpperCase(),
+          player: currentUser,
+          pick: winRecord.pick,
+          amount: Math.floor(winRecord.amount),
+          createdAt: Date.now()
+        });
+        next.communityWins = next.communityWins.slice(0, 50);
+      }
+      await saveDB(next);
+      return { ok: true, db: next };
+    }
+
+    function render() {
+      if (!currentUser) return;
+      const u = db.users[currentUser] || { balance: 0, forceMode: 'normal', bankAccount: '' };
+      document.getElementById('whoText').textContent = currentUser;
+      document.getElementById('balText').textContent = fmt(u.balance);
+
+      const hasBank = Boolean(u.bankAccount);
+      document.getElementById('linkBankBox').classList.toggle('hidden', hasBank);
+      document.getElementById('depositFormBox').classList.toggle('hidden', !hasBank);
+      document.getElementById('linkedBankText').textContent = u.bankAccount;
+
+      const myDep = db.deposits.filter(x => x && x.user === currentUser);
+      const myWd = db.withdraws.filter(x => x && x.user === currentUser);
+      document.getElementById('myDeposits').innerHTML = myDep.length
+        ? myDep.map(x => `<tr><td>${x.id || '-'}</td><td>${fmt(x.amount)}</td><td>${statusBadge(x.status)}</td></tr>`).join('')
+        : '<tr><td colspan="3" class="muted">-</td></tr>';
+      document.getElementById('myWithdraws').innerHTML = myWd.length
+        ? myWd.map(x => `<tr><td>${x.id || '-'}</td><td>${fmt(x.amount)}</td><td>${statusBadge(x.status)}</td></tr>`).join('')
+        : '<tr><td colspan="3" class="muted">-</td></tr>';
+
+      document.getElementById('communityBody').innerHTML = db.communityWins.length
+        ? db.communityWins.map(w => `<tr><td>${w.player}</td><td>${w.pick}</td><td style="color:#4ade80;font-weight:700;">+${fmt(w.amount)}</td><td class="muted">${fmtTime(w.createdAt || w.at)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="muted">-</td></tr>';
+    }
+
+    function openSuperWin(label, payout) {
+      document.getElementById('swLabel').textContent = label;
+      document.getElementById('swAmount').textContent = '+' + fmt(payout);
+      document.getElementById('superWinModal').classList.remove('hidden');
+      clearTimeout(swTimer);
+      swTimer = setTimeout(() => document.getElementById('superWinModal').classList.add('hidden'), 3200);
+    }
+    document.getElementById('swCloseBtn').addEventListener('click', () => {
+      clearTimeout(swTimer);
+      document.getElementById('superWinModal').classList.add('hidden');
+    });
+
+    function switchAuthTab(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('showLoginTab').classList.toggle('active', !isReg);
+      document.getElementById('showLoginTab').classList.toggle('ghost', isReg);
+      document.getElementById('showRegisterTab').classList.toggle('active', isReg);
+      document.getElementById('showRegisterTab').classList.toggle('ghost', !isReg);
+      document.getElementById('authLoginForm').classList.toggle('hidden', isReg);
+      document.getElementById('authRegisterForm').classList.toggle('hidden', !isReg);
+      document.getElementById('loginMsg').textContent = '';
+    }
+    document.getElementById('showLoginTab').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('showRegisterTab').addEventListener('click', () => switchAuthTab('register'));
+
+    function enterGame(name) {
+      currentUser = name;
+      try { localStorage.setItem(USER_KEY, currentUser); localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {}
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('gameBox').classList.remove('hidden');
+      render(); pullCloudDB(true);
+    }
+
+    async function login(name, pass) {
+      const clean = String(name || '').trim();
+      const rawPass = String(pass || '');
+      if (!clean || rawPass.length < 4) return (document.getElementById('loginMsg').textContent = '!');
+      try { const cached = localStorage.getItem(DB_KEY); if (cached) db = mergeDB(db, JSON.parse(cached)); } catch {}
+      const latest = await pullCloudDB(true);
+      const source = normalizeDB(latest || db);
+      const u = source.users[clean];
+      if (!u) return (document.getElementById('loginMsg').textContent = '!');
+      const pHash = await hashPass(rawPass);
+      if (!u.passHash) { source.users[clean] = { ...u, passHash: pHash, updatedAt: Date.now() }; await saveDB(source); }
+      else if (u.passHash !== pHash) return (document.getElementById('loginMsg').textContent = '!');
+      db = source; document.getElementById('passInput').value = ''; enterGame(clean);
+    }
+
+    async function registerAccount(name, pass) {
+      const clean = String(name || '').trim();
+      const rawPass = String(pass || '');
+      if (clean.length < 3 || /\s/.test(clean) || rawPass.length < 4) return (document.getElementById('loginMsg').textContent = '!');
+      const [latestRaw, ip] = await Promise.all([pullCloudDB(true), getPublicIp()]);
+      const next = normalizeDB(latestRaw || db);
+      if (next.users[clean]) return (document.getElementById('loginMsg').textContent = '!');
+
+      const deviceId = getDeviceId();
+      const ipUsed = ip && next.claimedPromoIps.includes(ip);
+      const devUsed = deviceId && next.claimedPromoDevices.includes(deviceId);
+      const canBonus = !ipUsed && !devUsed;
+
+      if (ip && !ipUsed) next.claimedPromoIps.push(ip);
+      if (deviceId && !devUsed) next.claimedPromoDevices.push(deviceId);
+
+      next.users[clean] = {
+        balance: canBonus ? SIGNUP_BONUS : 0,
+        forceMode: 'normal',
+        bankAccount: '',
+        passHash: await hashPass(rawPass),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      await saveDB(next);
+      document.getElementById('regUserInput').value = ''; document.getElementById('regPassInput').value = '';
+      enterGame(clean);
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => login(document.getElementById('userInput').value, document.getElementById('passInput').value));
+    document.getElementById('registerBtn').addEventListener('click', () => registerAccount(document.getElementById('regUserInput').value, document.getElementById('regPassInput').value));
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.removeItem(USER_KEY); } catch {}
+      currentUser = ''; document.getElementById('userInput').value = ''; document.getElementById('passInput').value = '';
+      document.getElementById('gameBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden');
+      switchAuthTab('login');
+    });
+
+    document.querySelectorAll('.stakeBtn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.stakeBtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById('stakeInput').value = b.dataset.stake;
+    }));
+
+    function openTab(tabId) {
+      document.querySelectorAll('.tabs button').forEach(b => {
+        const on = b.dataset.tab === tabId;
+        b.classList.toggle('active', on); b.classList.toggle('ghost', !on);
+      });
+      ['bai3CayTab', 'depositTab', 'withdrawTab', 'historyTab', 'communityTab'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== tabId);
+      });
+    }
+    document.querySelectorAll('.tabs button').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
+
+    function drawQrMatrix(payload) {
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      const N = 25, cell = Math.floor(canvas.width / N), pad = Math.floor((canvas.width - cell * N) / 2);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const grid = Array.from({ length: N }, () => Array(N).fill(0));
+      const putFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+          grid[rr][cc] = ((r === 0 || r === 6 || c === 0 || c === 6) || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0;
+        }
+      };
+      putFinder(0, 0); putFinder(0, N - 7); putFinder(N - 7, 0);
+      let seed = 0x811c9dc5;
+      for (let i = 0; i < payload.length; i++) { seed ^= payload.charCodeAt(i); seed = Math.imul(seed, 0x01000193) >>> 0; }
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        if ((r < 8 && c < 8) || (r < 8 && c >= N - 8) || (r >= N - 8 && c < 8)) continue;
+        seed ^= (r * 131 + c * 17) >>> 0; seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+        grid[r][c] = (seed >>> 31) & 1;
+      }
+      ctx.fillStyle = '#0f172a';
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c]) ctx.fillRect(pad + c * cell, pad + r * cell, cell - 1, cell - 1);
+    }
+
+    function openDepositQr(order) {
+      const content = `NAP ${currentUser} ${order.id}`;
+      drawQrMatrix(`${RECEIVER_BANK}|${RECEIVER_STK}|${order.amount}|${content}`);
+      document.getElementById('qrMeta').innerHTML =
+        `<b>${RECEIVER_BANK}</b> • <b>${RECEIVER_STK}</b><br>` +
+        `<b>${fmt(order.amount)}</b><br>` +
+        `<b>${content}</b>`;
+      document.getElementById('qrModal').classList.remove('hidden');
+    }
+    document.getElementById('qrCloseBtn').addEventListener('click', () => {
+      document.getElementById('qrModal').classList.add('hidden');
+      openTab('bai3CayTab');
+    });
+
+    const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const SUITS = ['♣','♦','♥','♠'];
+    const isGia = (r) => ['10','J','Q','K'].includes(r);
+    const numVal = (r) => r === 'A' ? 1 : (isGia(r) ? 0 : Number(r));
+
+    document.querySelectorAll('.pick').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.pick').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); selectedPick = btn.dataset.pick;
+    }));
+
+    function renderC3Cards(cards, reveal3) {
+      document.getElementById('c3Cards').innerHTML = [0,1,2].map(i => {
+        const c = cards && cards[i];
+        if (!c || (i === 2 && !reveal3)) return '<div class="card3 back">?</div>';
+        const red = c.s === '♥' || c.s === '♦';
+        return `<div class="card3 ${red ? 'red' : ''}">${c.r}${c.s}</div>`;
+      }).join('');
+    }
+
+    function drawDeck3() {
+      const pool = [];
+      for (const s of SUITS) for (const r of RANKS) pool.push({ r, s });
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      return pool.slice(0, 3);
+    }
+
+    function draw3CardsByMode(mode, pick) {
+      const roll = Math.random();
+      if ((mode === 'win' && roll < 0.015) || (mode === 'normal' && roll < 0.0015)) {
+        const r = RANKS[Math.floor(Math.random() * 9)];
+        return [0,1,2].map(i => ({ r, s: SUITS[i] }));
+      }
+      if ((mode === 'win' && roll < 0.055) || (mode === 'normal' && roll < 0.0075)) {
+        const start = Math.floor(Math.random() * 7);
+        return [0,1,2].map(i => ({ r: RANKS[start + i], s: SUITS[(i + 1) % 4] }));
+      }
+      const hand = drawDeck3(), v3 = numVal(hand[2].r);
+      const matchPick = (pick === 'CHAN' && v3 >= 1 && v3 <= 9 && v3 % 2 === 0) || (pick === 'LE' && v3 >= 1 && v3 <= 9 && v3 % 2 === 1) || (pick === 'TAI' && v3 >= 5 && v3 <= 9) || (pick === 'XIU' && v3 >= 1 && v3 <= 4);
+      if (mode === 'lose' && matchPick) {
+        const oppPool = ['1','2','3','4','5','6','7','8','9','10','J','Q','K'].filter(r => {
+          const n = numVal(r);
+          if (pick === 'CHAN') return n === 0 || n % 2 === 1;
+          if (pick === 'LE') return n === 0 || n % 2 === 0;
+          if (pick === 'TAI') return n < 5;
+          return n > 4 || n === 0;
+        });
+        hand[2] = { r: oppPool[Math.floor(Math.random() * oppPool.length)], s: '♠' };
+      }
+      return hand;
+    }
+
+    document.getElementById('c3DealBtn').addEventListener('click', async () => {
+      const stake = getStake(), chk = await adjustBalance(-stake);
+      if (!chk.ok) return (document.getElementById('c3Msg').textContent = '0đ');
+      const mode = chk.db.users[currentUser]?.forceMode || 'normal';
+      const cards = draw3CardsByMode(mode, selectedPick);
+      c3Run = { stake, pick: selectedPick, cards };
+      renderC3Cards(cards, false);
+      document.getElementById('c3DealBtn').disabled = true; document.getElementById('c3FlipBtn').disabled = false;
+      document.getElementById('c3Msg').textContent = `-${fmt(stake)}`;
+    });
+
+    document.getElementById('c3FlipBtn').addEventListener('click', async () => {
+      if (!c3Run) return;
+      const { stake, pick, cards } = c3Run;
+      c3Run = null; renderC3Cards(cards, true);
+      document.getElementById('c3DealBtn').disabled = false; document.getElementById('c3FlipBtn').disabled = true;
+
+      const allGia = cards.every(c => isGia(c.r)), c3Gia = isGia(cards[2].r);
+      const isSap = cards[0].r === cards[1].r && cards[1].r === cards[2].r;
+      const idxs = cards.map(c => RANKS.indexOf(c.r)).sort((a,b) => a-b);
+      const isLieng = !isSap && (idxs[1] === idxs[0] + 1) && (idxs[2] === idxs[1] + 1);
+      const v3 = numVal(cards[2].r);
+
+      let mult = 0, reason = '', isSuper = false;
+      if (allGia || c3Gia) reason = '0đ';
+      else if (isSap) { mult = 20; isSuper = true; reason = `SÁP ${cards[0].r} (20x)`; }
+      else if (isLieng) { mult = 10; isSuper = true; reason = 'LIÊNG (10x)'; }
+      else if (v3 < 1 || v3 > 9) reason = '0đ';
+      else {
+        const isTai = v3 >= 5 && v3 <= 9, isChan = v3 % 2 === 0;
+        const hit = (pick === 'TAI' && isTai) || (pick === 'XIU' && !isTai) || (pick === 'CHAN' && isChan) || (pick === 'LE' && !isChan);
+        if (hit) { mult = 1.85; reason = `${pick} (1.85x)`; }
+        else reason = `0đ`;
+      }
+
+      if (mult > 0) {
+        const payout = Math.floor(stake * mult);
+        await adjustBalance(payout, { pick: reason, amount: payout });
+        document.getElementById('c3Msg').textContent = `+${fmt(payout)}`;
+        if (isSuper) openSuperWin(reason, payout);
+      } else {
+        document.getElementById('c3Msg').textContent = `-${fmt(stake)}`;
+      }
+    });
+
+    document.getElementById('linkBankBtn').addEventListener('click', async () => {
+      const bank = (document.getElementById('bankInput').value || '').trim();
+      if (bank.length < 4) return;
+      const latest = (await pullCloudDB(true)) || db, next = normalizeDB(latest);
+      const u = next.users[currentUser] || { balance: 0, forceMode: 'normal', bankAccount: '', passHash: '' };
+      if (u.bankAccount) return;
+      next.users[currentUser] = { ...u, bankAccount: bank, updatedAt: Date.now() };
+      await saveDB(next); document.getElementById('bankInput').value = '';
+    });
+
+    document.getElementById('depBtn').addEventListener('click', async () => {
+      const amount = Math.floor(Number(document.getElementById('depAmount').value || 0));
+      const latest = (await pullCloudDB(true)) || db;
+      const u = latest.users[currentUser] || { balance: 0, forceMode: 'normal', bankAccount: '', passHash: '' };
+      if (!u.bankAccount || amount < MIN_DEPOSIT) return;
+      const next = normalizeDB(latest);
+      const order = { id: 'DP_' + Date.now().toString(36).toUpperCase(), user: currentUser, amount, note: u.bankAccount, status: 'pending', createdAt: Date.now(), updatedAt: Date.now() };
+      next.deposits.unshift(order); await saveDB(next);
+      document.getElementById('depAmount').value = '';
+      openDepositQr(order);
+    });
+
+    document.getElementById('wdBtn').addEventListener('click', async () => {
+      const amount = Math.floor(Number(document.getElementById('wdAmount').value || 0));
+      const latest = (await pullCloudDB(true)) || db;
+      const u = latest.users[currentUser] || { balance: 0, forceMode: 'normal', bankAccount: '', passHash: '' };
+      if (amount < MIN_WITHDRAW || Number(u.balance || 0) < amount) return;
+      const next = normalizeDB(latest);
+      next.users[currentUser] = { ...u, balance: Number(u.balance || 0) - amount, updatedAt: Date.now() };
+      next.withdraws.unshift({ id: 'WD_' + Date.now().toString(36).toUpperCase(), user: currentUser, amount, note: u.bankAccount || '', status: 'pending', createdAt: Date.now(), updatedAt: Date.now() });
+      await saveDB(next); document.getElementById('wdAmount').value = '';
+      document.getElementById('wdMsg').textContent = `-${fmt(amount)}`;
+    });
+
+    if (bc) bc.onmessage = (ev) => { if (ev?.data?.type === 'db_updated' && currentUser) pullCloudDB(false); };
+    try {
+      const cached = localStorage.getItem(DB_KEY); if (cached) db = normalizeDB(JSON.parse(cached));
+      const savedUser = localStorage.getItem(USER_KEY); if (savedUser && db.users[savedUser]) enterGame(savedUser);
+    } catch {}
+    setInterval(() => { if (currentUser) pullCloudDB(false); }, 8000);
+  </script>
+</body>
+</html>
+
